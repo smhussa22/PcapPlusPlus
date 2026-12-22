@@ -9,7 +9,10 @@
 #include "HttpLayer.h"
 #include "PayloadLayer.h"
 #include "SystemUtils.h"
+#include <algorithm>
 #include <iostream>
+#include <limits>
+#include <memory>
 #include <sstream>
 
 using pcpp_tests::utils::createPacketAndBufferFromHexResource;
@@ -551,6 +554,44 @@ PTF_TEST_CASE(HttpResponseLayerEditTest)
 	expectedHttpResponse = "HTTP/1.1 413 This is a test\r\nContent-Length: 345\r\n";
 	PTF_ASSERT_BUF_COMPARE(expectedHttpResponse.c_str(), responseLayer->getData(), expectedHttpResponse.length());
 }  // HttpResponseLayerEditTest
+
+/// getContentLength() must not silently wrap, go negative or accept garbage when the header value is out of range
+PTF_TEST_CASE(HttpResponseContentLengthParsingTest)
+{
+	auto getContentLength = [](const std::string& value) -> int {
+		std::string data = "HTTP/1.1 200 OK\r\nContent-Length: " + value + "\r\n\r\n";
+		auto buffer = std::make_unique<uint8_t[]>(data.size());
+		std::copy(data.begin(), data.end(), buffer.get());
+		pcpp::HttpResponseLayer layer(buffer.get(), data.size(), nullptr, nullptr);
+		buffer.release();  // The standalone layer owns the buffer.
+		return layer.getContentLength();
+	};
+
+	// valid values
+	PTF_ASSERT_EQUAL(getContentLength("0"), 0);
+	PTF_ASSERT_EQUAL(getContentLength("345"), 345);
+	PTF_ASSERT_EQUAL(getContentLength("2147483647"), std::numeric_limits<int>::max());
+
+	// values that don't fit in an int are clamped instead of wrapping around (4294967297 used to return 1)
+	PTF_ASSERT_EQUAL(getContentLength("2147483648"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("4294967296"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("4294967297"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("99999999999999999999"), std::numeric_limits<int>::max());
+
+	// a negative or non-numeric length is not a valid length
+	PTF_ASSERT_EQUAL(getContentLength("-5"), 0);
+	PTF_ASSERT_EQUAL(getContentLength("abc"), 0);
+
+	// no Content-Length field at all
+	{
+		std::string data = "HTTP/1.1 200 OK\r\n\r\n";
+		auto buffer = std::make_unique<uint8_t[]>(data.size());
+		std::copy(data.begin(), data.end(), buffer.get());
+		pcpp::HttpResponseLayer layer(buffer.get(), data.size(), nullptr, nullptr);
+		buffer.release();  // The standalone layer owns the buffer.
+		PTF_ASSERT_EQUAL(layer.getContentLength(), 0);
+	}
+}  // HttpResponseContentLengthParsingTest
 
 /// In this test the first HTTP header field is malformed - it only has header name but not an header value
 PTF_TEST_CASE(HttpMalformedResponseTest)

@@ -606,7 +606,8 @@ namespace pcpp
 
 		/// The length of the body of many HTTP response messages is determined by a HTTP header field called
 		/// "Content-Length". This method parses this field, extracts its value and return it. If this field doesn't
-		/// exist the method will return 0
+		/// exist, or if its value is not a valid non-negative number, the method will return 0. A value that is too
+		/// large to fit in an int is clamped to INT_MAX
 		/// @return HTTP response body length determined by "Content-Length" field
 		int getContentLength() const;
 

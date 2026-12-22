@@ -87,6 +87,7 @@ PTF_TEST_CASE(HttpResponseParseVersionTest);
 PTF_TEST_CASE(HttpResponseLayerParsingTest);
 PTF_TEST_CASE(HttpResponseLayerCreationTest);
 PTF_TEST_CASE(HttpResponseLayerEditTest);
+PTF_TEST_CASE(HttpResponseContentLengthParsingTest);
 PTF_TEST_CASE(HttpMalformedResponseTest);
 
 // Implemented in PPPoETests.cpp
@@ -225,6 +226,7 @@ PTF_TEST_CASE(SipResponseLayerCreationTest);
 PTF_TEST_CASE(SipResponseLayerEditTest);
 PTF_TEST_CASE(SdpLayerParsingTest);
 PTF_TEST_CASE(SipNotSdpLayerParsingTest);
+PTF_TEST_CASE(SipContentLengthParsingTest);
 PTF_TEST_CASE(SdpLayerCreationTest);
 PTF_TEST_CASE(SdpLayerEditTest);
 

@@ -6,6 +6,9 @@
 #include "Logger.h"
 #include "GeneralUtils.h"
 #include <array>
+#include <cerrno>
+#include <cstdlib>
+#include <limits>
 #include <string>
 #include <algorithm>
 #include <exception>
@@ -54,6 +57,20 @@ namespace pcpp
 
 	// -------- Class SipLayer -----------------
 
+	/// Parse a Content-Length value. Anything that isn't a non-negative number is treated as 0, and a value that
+	/// doesn't fit in an int is clamped to INT_MAX (atoi() wraps around or is undefined in those cases)
+	static int parseContentLength(const std::string& value)
+	{
+		errno = 0;
+		char* end = nullptr;
+		const long long parsed = std::strtoll(value.c_str(), &end, 10);
+		if (end == value.c_str() || parsed < 0)
+			return 0;
+		if (errno == ERANGE || parsed > std::numeric_limits<int>::max())
+			return std::numeric_limits<int>::max();
+		return static_cast<int>(parsed);
+	}
+
 	int SipLayer::getContentLength() const
 	{
 		std::string contentLengthFieldName(PCPP_SIP_CONTENT_LENGTH_FIELD);
@@ -61,7 +78,7 @@ namespace pcpp
 		               ::tolower);
 		HeaderField* contentLengthField = getFieldByName(contentLengthFieldName);
 		if (contentLengthField != nullptr)
-			return atoi(contentLengthField->getFieldValue().c_str());
+			return parseContentLength(contentLengthField->getFieldValue());
 		return 0;
 	}
 

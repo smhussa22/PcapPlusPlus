@@ -71,7 +71,8 @@ namespace pcpp
 	public:
 		/// The length of the body of many SIP response messages is determined by a SIP header field called
 		/// "Content-Length". This method parses this field, extracts its value and return it. If this field doesn't
-		/// exist 0 is returned
+		/// exist, or if its value is not a valid non-negative number, 0 is returned. A value that is too large to fit
+		/// in an int is clamped to INT_MAX
 		/// @return SIP response body length determined by "Content-Length" field
 		int getContentLength() const;
 

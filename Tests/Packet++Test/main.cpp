@@ -193,6 +193,7 @@ int main(int argc, char* argv[])
 	PTF_RUN_TEST(HttpResponseLayerParsingTest, "http");
 	PTF_RUN_TEST(HttpResponseLayerCreationTest, "http");
 	PTF_RUN_TEST(HttpResponseLayerEditTest, "http");
+	PTF_RUN_TEST(HttpResponseContentLengthParsingTest, "http");
 	PTF_RUN_TEST(HttpMalformedResponseTest, "http");
 
 	PTF_RUN_TEST(PPPoESessionLayerParsingTest, "pppoe");
@@ -318,6 +319,7 @@ int main(int argc, char* argv[])
 	PTF_RUN_TEST(SipResponseLayerCreationTest, "sip");
 	PTF_RUN_TEST(SipResponseLayerEditTest, "sip");
 	PTF_RUN_TEST(SipNotSdpLayerParsingTest, "sip");
+	PTF_RUN_TEST(SipContentLengthParsingTest, "sip");
 	PTF_RUN_TEST(SdpLayerParsingTest, "sdp");
 	PTF_RUN_TEST(SdpLayerCreationTest, "sdp");
 	PTF_RUN_TEST(SdpLayerEditTest, "sdp");

@@ -10,6 +10,8 @@
 #include "PayloadLayer.h"
 #include "SystemUtils.h"
 #include "Serializers.h"
+#include <algorithm>
+#include <limits>
 #include <sstream>
 #include <memory>
 
@@ -878,6 +880,34 @@ PTF_TEST_CASE(SipNotSdpLayerParsingTest)
 
 	PTF_ASSERT_FALSE(notSdpPacket.isPacketOfType(pcpp::SDP));
 }  // SipNotSdpLayerParsingTest
+
+/// getContentLength() must not silently wrap, go negative or accept garbage when the header value is out of range
+PTF_TEST_CASE(SipContentLengthParsingTest)
+{
+	auto getContentLength = [](const std::string& value) -> int {
+		std::string data = "SIP/2.0 200 OK\r\nContent-Length: " + value + "\r\n\r\n";
+		auto buffer = std::make_unique<uint8_t[]>(data.size());
+		std::copy(data.begin(), data.end(), buffer.get());
+		pcpp::SipResponseLayer layer(buffer.get(), data.size(), nullptr, nullptr);
+		buffer.release();  // The standalone layer owns the buffer.
+		return layer.getContentLength();
+	};
+
+	// valid values
+	PTF_ASSERT_EQUAL(getContentLength("0"), 0);
+	PTF_ASSERT_EQUAL(getContentLength("229"), 229);
+	PTF_ASSERT_EQUAL(getContentLength("2147483647"), std::numeric_limits<int>::max());
+
+	// values that don't fit in an int are clamped instead of wrapping around (4294967297 used to return 1)
+	PTF_ASSERT_EQUAL(getContentLength("2147483648"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("4294967296"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("4294967297"), std::numeric_limits<int>::max());
+	PTF_ASSERT_EQUAL(getContentLength("99999999999999999999"), std::numeric_limits<int>::max());
+
+	// a negative or non-numeric length is not a valid length
+	PTF_ASSERT_EQUAL(getContentLength("-5"), 0);
+	PTF_ASSERT_EQUAL(getContentLength("abc"), 0);
+}  // SipContentLengthParsingTest
 
 PTF_TEST_CASE(SdpLayerCreationTest)
 {
